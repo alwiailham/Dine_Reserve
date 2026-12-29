@@ -5,6 +5,7 @@
 @section('page-subtitle', 'Ringkasan aktivitas reservasi dan verifikasi DP restoran')
 
 @section('content')
+{{-- Baris 1 kartu ringkasan statistik utama reservasi & verifikasi DP --}}
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <div class="card-dr p-3">
@@ -52,6 +53,7 @@
     </div>
 </div>
 
+{{-- Baris 2 kartu ringkasan pelanggan, meja aktif, dan akumulasi DP terverifikasi --}}
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card-dr p-3">
@@ -73,6 +75,7 @@
     </div>
 </div>
 
+{{-- Area grafik Chart.js: tren 7 hari terakhir (batang) & distribusi status (doughnut) --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="card-dr p-4 h-100">
@@ -88,6 +91,7 @@
     </div>
 </div>
 
+{{-- Tabel ringkas 8 reservasi terbaru beserta status DP & reservasi --}}
 <div class="card-dr overflow-hidden">
     <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
         <h6 class="fw-bold mb-0">Reservasi Terbaru</h6>
@@ -139,6 +143,7 @@
 
 @push('scripts')
 <script>
+// Inisialisasi grafik batang (Chart.js) untuk jumlah reservasi 7 hari terakhir
 const trendCtx = document.getElementById('reservationTrendChart');
 new Chart(trendCtx, {
     type: 'bar',
@@ -158,6 +163,7 @@ new Chart(trendCtx, {
     }
 });
 
+// Inisialisasi grafik doughnut (Chart.js) untuk proporsi status seluruh reservasi
 const pieCtx = document.getElementById('statusPieChart');
 new Chart(pieCtx, {
     type: 'doughnut',

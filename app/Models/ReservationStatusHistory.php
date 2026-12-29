@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ReservationStatusHistory extends Model
 {
+    // Daftar kolom yang boleh diisi secara massal
     protected $fillable = [
         'reservation_id',
         'changed_by',
@@ -19,11 +20,13 @@ class ReservationStatusHistory extends Model
         'notes',
     ];
 
+    // Relasi: riwayat ini milik satu reservasi tertentu
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
     }
 
+    // Relasi: pengguna (pelanggan atau admin) yang melakukan perubahan status
     public function changedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');

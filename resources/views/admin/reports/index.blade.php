@@ -5,6 +5,7 @@
 @section('page-subtitle', 'Ringkasan statistik berdasarkan rentang tanggal dan status')
 
 @section('content')
+{{-- Form filter periode tanggal, status, serta tombol cetak laporan (window.print) --}}
 <div class="card-dr p-3 mb-4">
     <form method="GET" action="{{ route('admin.reports.index') }}" class="row g-2 align-items-end">
         <div class="col-md-3">
@@ -31,6 +32,7 @@
     </form>
 </div>
 
+{{-- Kartu ringkasan angka laporan pada rentang tanggal terpilih --}}
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <div class="card-dr p-3"><div class="small text-muted">Total Reservasi</div><div class="fs-3 fw-bold">{{ $summary['total'] }}</div></div>
@@ -46,6 +48,7 @@
     </div>
 </div>
 
+{{-- Daftar 5 meja terpopuler dan rekap jumlah reservasi per status --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-5">
         <div class="card-dr p-4 h-100">
@@ -81,6 +84,7 @@
     </div>
 </div>
 
+{{-- Tabel detail seluruh reservasi yang masuk dalam filter laporan --}}
 <div class="card-dr overflow-hidden">
     <div class="p-3 border-bottom fw-bold">Detail Data Reservasi</div>
     <div class="table-responsive">

@@ -133,6 +133,7 @@
 
 @push('scripts')
 <script>
+    // Inisialisasi date picker Flatpickr dan kunci agar tanggal lampau tidak bisa dipilih
     flatpickr('#reservation_date', {
         dateFormat: 'Y-m-d',
         minDate: 'today',

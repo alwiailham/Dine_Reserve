@@ -12,6 +12,7 @@
 </div>
 
 <div class="row g-4">
+    {{-- Kolom Kiri: Data Reservasi, Aksi Status, & Riwayat Perubahan --}}
     {{-- Info Reservasi & Pelanggan --}}
     <div class="col-lg-6">
         <div class="card-dr p-4 mb-4">
@@ -154,6 +155,7 @@
                         </div>
                     @endif
 
+        {{-- Form Verifikasi Bukti DP (hanya tampil jika bukti belum diproses) --}}
                     @if($payment->payment_status === 'waiting_verification')
                         <form method="POST" action="{{ route('admin.reservations.payments.verify', [$reservation, $payment]) }}" class="border-top pt-3">
                             @csrf

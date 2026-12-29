@@ -13,6 +13,10 @@ use Illuminate\View\View;
  */
 class AdminAuthController extends Controller
 {
+    /**
+     * Menampilkan formulir login admin.
+     * Jika pengguna sudah login, arahkan sesuai perannya.
+     */
     public function showLoginForm(): View|RedirectResponse
     {
         if (Auth::check()) {
@@ -24,8 +28,12 @@ class AdminAuthController extends Controller
         return view('auth.admin-login');
     }
 
+    /**
+     * Memproses login admin dan memverifikasi bahwa role pengguna adalah 'admin'.
+     */
     public function login(Request $request): RedirectResponse
     {
+        // Validasi input email dan password
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
@@ -35,14 +43,17 @@ class AdminAuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
+        // Cek kecocokan email dan password
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password admin tidak valid.']);
         }
 
+        // Regenerasi ID session demi keamanan
         $request->session()->regenerate();
 
+        // Tolak dan logout otomatis jika akun yang login bukan admin
         if (! Auth::user()->isAdmin()) {
             Auth::logout();
             $request->session()->invalidate();
@@ -57,6 +68,9 @@ class AdminAuthController extends Controller
             ->with('success', 'Berhasil login ke Panel Admin DineReserve.');
     }
 
+    /**
+     * Logout admin dan menghapus session aktif.
+     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();

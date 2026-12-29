@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Reservation extends Model
 {
+    // Konstanta seluruh status reservasi yang didukung sistem
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_SEATED = 'seated';
@@ -23,7 +24,8 @@ class Reservation extends Model
     public const STATUS_EXPIRED = 'expired';
 
     /**
-     * Status yang dianggap masih mengunci/memblokir slot meja.
+     * Daftar status yang dianggap masih mengunci/memblokir slot meja
+     * agar tidak bisa dipesan pelanggan lain pada waktu yang bertabrakan.
      */
     public const BLOCKING_STATUSES = [
         self::STATUS_PENDING,
@@ -32,7 +34,8 @@ class Reservation extends Model
     ];
 
     /**
-     * Peta transisi status yang valid untuk mencegah perubahan status tidak masuk akal.
+     * Peta transisi status yang valid untuk mencegah perubahan status tidak masuk akal
+     * (contoh: reservasi yang sudah 'completed' tidak bisa kembali ke 'pending').
      *
      * @var array<string, array<int, string>>
      */
@@ -57,6 +60,7 @@ class Reservation extends Model
         self::STATUS_EXPIRED => [],
     ];
 
+    // Daftar kolom yang boleh diisi secara massal
     protected $fillable = [
         'user_id',
         'dining_table_id',
@@ -71,6 +75,7 @@ class Reservation extends Model
         'admin_notes',
     ];
 
+    // Konversi tipe data otomatis untuk tanggal, jumlah tamu, dan nominal DP
     protected function casts(): array
     {
         return [
@@ -80,31 +85,37 @@ class Reservation extends Model
         ];
     }
 
+    // Relasi: reservasi dimiliki oleh satu pelanggan (User)
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    // Relasi: satu reservasi menggunakan tepat satu meja restoran
     public function diningTable(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class);
     }
 
+    // Relasi: seluruh riwayat upload pembayaran DP (diurutkan dari yang terbaru)
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->latest();
     }
 
+    // Relasi: mengambil satu pembayaran DP terakhir untuk pengecekan status terkini
     public function latestPayment(): HasOne
     {
         return $this->hasOne(Payment::class)->latestOfMany();
     }
 
+    // Relasi: audit trail seluruh perubahan status reservasi
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ReservationStatusHistory::class)->latest();
     }
 
+    // Mengecek apakah perubahan dari status saat ini ke $newStatus diizinkan
     public function canTransitionTo(string $newStatus): bool
     {
         $allowed = self::ALLOWED_TRANSITIONS[$this->status] ?? [];
@@ -112,11 +123,13 @@ class Reservation extends Model
         return in_array($newStatus, $allowed, true);
     }
 
+    // Mengecek apakah reservasi ini masih memblokir jadwal meja
     public function isBlocking(): bool
     {
         return in_array($this->status, self::BLOCKING_STATUSES, true);
     }
 
+    // Mengecek apakah reservasi sudah memiliki pembayaran DP yang terverifikasi admin
     public function hasVerifiedPayment(): bool
     {
         return $this->payments()
@@ -124,16 +137,19 @@ class Reservation extends Model
             ->exists();
     }
 
+    // Accessor: memformat nominal DP menjadi format Rupiah
     public function getFormattedDpAmountAttribute(): string
     {
         return 'Rp ' . number_format((float) $this->dp_amount, 0, ',', '.');
     }
 
+    // Accessor: menampilkan rentang jam kunjungan dalam format HH:MM - HH:MM WIB
     public function getTimeRangeAttribute(): string
     {
         return substr($this->start_time, 0, 5) . ' - ' . substr($this->end_time, 0, 5) . ' WIB';
     }
 
+    // Accessor: mengubah status menjadi label Bahasa Indonesia untuk tampilan UI
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
@@ -148,6 +164,7 @@ class Reservation extends Model
         };
     }
 
+    // Accessor: menentukan kelas warna badge Bootstrap berdasarkan status reservasi
     public function getStatusBadgeClassAttribute(): string
     {
         return match ($this->status) {

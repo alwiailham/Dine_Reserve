@@ -23,10 +23,14 @@ use InvalidArgumentException;
  */
 class ReservationController extends Controller
 {
+    // Inject ReservationService agar logika bisnis kompleks terpisah dari controller
     public function __construct(
         private readonly ReservationService $reservationService
     ) {}
 
+    /**
+     * Menampilkan riwayat reservasi milik pelanggan yang sedang login.
+     */
     public function index(): View
     {
         $reservations = Reservation::query()
@@ -38,11 +42,15 @@ class ReservationController extends Controller
         return view('customer.reservations.index', compact('reservations'));
     }
 
+    /**
+     * Menampilkan halaman cek ketersediaan meja dan formulir pembuatan reservasi.
+     */
     public function create(Request $request): View
     {
         $setting = RestaurantSetting::current();
         $defaultDate = Carbon::now('Asia/Jakarta')->addDay()->toDateString();
 
+        // Nilai awal filter pencarian meja (default: besok, jam buka, 2 tamu)
         $searchDate = $request->query('reservation_date', $defaultDate);
         $searchTime = $request->query('start_time', substr($setting->opening_time, 0, 5));
         $searchGuests = max(1, (int) $request->query('guest_count', 2));
@@ -51,6 +59,7 @@ class ReservationController extends Controller
         $endTime = null;
         $scheduleError = null;
 
+        // Jika pengguna sudah menekan tombol "Cari Meja Tersedia", validasi jadwal lalu cari meja kosong
         if ($request->filled(['reservation_date', 'start_time', 'guest_count'])) {
             try {
                 $schedule = $this->reservationService->validateSchedule($searchDate, $searchTime, $setting);
@@ -81,6 +90,9 @@ class ReservationController extends Controller
         ));
     }
 
+    /**
+     * Menyimpan reservasi baru melalui ReservationService (atomic transaction + anti double booking).
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -103,13 +115,18 @@ class ReservationController extends Controller
             return back()->withInput()->withErrors(['reservation' => $e->getMessage()]);
         }
 
+        // Arahkan pelanggan ke halaman detail reservasi untuk melakukan pembayaran DP
         return redirect()
             ->route('customer.reservations.show', $reservation)
             ->with('success', "Reservasi {$reservation->booking_code} berhasil dibuat! Silakan lakukan pembayaran DP dan unggah bukti transfer agar admin dapat mengonfirmasi reservasi Anda.");
     }
 
+    /**
+     * Menampilkan detail satu reservasi milik pelanggan beserta info DP dan riwayat status.
+     */
     public function show(Reservation $reservation): View
     {
+        // Pastikan pelanggan hanya dapat melihat reservasinya sendiri
         $this->authorizeOwner($reservation);
 
         $reservation->load([
@@ -123,10 +140,15 @@ class ReservationController extends Controller
         return view('customer.reservations.show', compact('reservation', 'setting'));
     }
 
+    /**
+     * Menerima dan menyimpan upload bukti pembayaran DP dari pelanggan.
+     */
     public function uploadPayment(Request $request, Reservation $reservation): RedirectResponse
     {
+        // Cegah pelanggan mengunggah bukti DP untuk reservasi milik orang lain
         $this->authorizeOwner($reservation);
 
+        // Validasi metode pembayaran, nama pengirim, format file, dan ukuran maksimal 2 MB
         $validated = $request->validate([
             'payment_method' => ['required', 'in:' . implode(',', [
                 Payment::METHOD_BANK_TRANSFER,
@@ -159,6 +181,9 @@ class ReservationController extends Controller
             ->with('success', 'Bukti pembayaran DP berhasil diunggah. Admin akan segera memverifikasi dan mengonfirmasi reservasi Anda.');
     }
 
+    /**
+     * Membatalkan reservasi milik pelanggan jika masih memenuhi batas waktu pembatalan.
+     */
     public function cancel(Request $request, Reservation $reservation): RedirectResponse
     {
         $this->authorizeOwner($reservation);
@@ -182,6 +207,9 @@ class ReservationController extends Controller
             ->with('success', 'Reservasi berhasil dibatalkan.');
     }
 
+    /**
+     * Memeriksa kepemilikan reservasi agar pelanggan tidak bisa mengakses data milik orang lain.
+     */
     private function authorizeOwner(Reservation $reservation): void
     {
         if ($reservation->user_id !== Auth::id()) {

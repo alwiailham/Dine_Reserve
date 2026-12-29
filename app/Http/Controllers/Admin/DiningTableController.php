@@ -11,10 +11,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * CRUD Meja Restoran dan relasi fitur meja.
+ * Controller CRUD Meja Restoran dan sinkronisasi relasi fitur meja.
  */
 class DiningTableController extends Controller
 {
+    /**
+     * Menampilkan seluruh meja restoran beserta fitur dan jumlah riwayat reservasinya.
+     */
     public function index(): View
     {
         $tables = DiningTable::with('features')
@@ -25,6 +28,9 @@ class DiningTableController extends Controller
         return view('admin.tables.index', compact('tables'));
     }
 
+    /**
+     * Menampilkan formulir tambah meja baru beserta pilihan fitur meja.
+     */
     public function create(): View
     {
         $features = TableFeature::orderBy('name')->get();
@@ -36,6 +42,9 @@ class DiningTableController extends Controller
         ]);
     }
 
+    /**
+     * Menyimpan meja baru dan menyinkronkan fitur meja yang dicentang admin.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -51,6 +60,7 @@ class DiningTableController extends Controller
             'capacity.min' => 'Kapasitas meja minimal 1 orang.',
         ]);
 
+        // Simpan nomor meja dalam huruf kapital agar penamaan konsisten (mis. T01, T02)
         $table = DiningTable::create([
             'table_number' => strtoupper(trim($validated['table_number'])),
             'capacity' => $validated['capacity'],
@@ -58,12 +68,16 @@ class DiningTableController extends Controller
             'status' => $validated['status'],
         ]);
 
+        // Sinkronisasi relasi many-to-many pada tabel pivot dining_table_features
         $table->features()->sync($validated['features'] ?? []);
 
         return redirect()->route('admin.tables.index')
             ->with('success', "Meja {$table->table_number} berhasil ditambahkan.");
     }
 
+    /**
+     * Menampilkan formulir edit meja beserta daftar fitur yang sudah terpilih.
+     */
     public function edit(DiningTable $table): View
     {
         $features = TableFeature::orderBy('name')->get();
@@ -72,6 +86,9 @@ class DiningTableController extends Controller
         return view('admin.tables.form', compact('table', 'features', 'selectedFeatures'));
     }
 
+    /**
+     * Memperbarui data meja dan menyinkronkan ulang fitur meja.
+     */
     public function update(Request $request, DiningTable $table): RedirectResponse
     {
         $validated = $request->validate([
@@ -99,6 +116,9 @@ class DiningTableController extends Controller
             ->with('success', "Meja {$table->table_number} berhasil diperbarui.");
     }
 
+    /**
+     * Menghapus meja secara aman (ditolak jika masih memiliki riwayat reservasi).
+     */
     public function destroy(DiningTable $table): RedirectResponse
     {
         if ($table->reservations()->exists()) {

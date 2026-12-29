@@ -202,6 +202,7 @@
 
 @push('scripts')
 <script>
+// Tampilkan konfirmasi SweetAlert2 sebelum membatalkan reservasi
 const cancelForm = document.getElementById('cancelForm');
 if (cancelForm) {
     cancelForm.addEventListener('submit', function (e) {

@@ -17,12 +17,17 @@ use Illuminate\View\View;
  */
 class ReportController extends Controller
 {
+    /**
+     * Menghitung dan menampilkan laporan reservasi sesuai filter periode dan status.
+     */
     public function index(Request $request): View
     {
+        // Default rentang tanggal adalah awal hingga akhir bulan berjalan (Asia/Jakarta)
         $startDate = $request->query('start_date', Carbon::now('Asia/Jakarta')->startOfMonth()->toDateString());
         $endDate = $request->query('end_date', Carbon::now('Asia/Jakarta')->endOfMonth()->toDateString());
         $status = $request->query('status');
 
+        // Query dasar reservasi dalam rentang tanggal yang dipilih
         $baseQuery = Reservation::query()
             ->whereDate('reservation_date', '>=', $startDate)
             ->whereDate('reservation_date', '<=', $endDate);
@@ -31,12 +36,14 @@ class ReportController extends Controller
             $baseQuery->where('status', $status);
         }
 
+        // Ambil seluruh baris reservasi terfilter untuk tabel detail dan ringkasan
         $reservations = (clone $baseQuery)
             ->with(['user', 'diningTable', 'latestPayment'])
             ->orderByDesc('reservation_date')
             ->orderByDesc('start_time')
             ->get();
 
+        // Hitung statistik ringkasan laporan: total reservasi, total tamu, distribusi status, & DP terverifikasi
         $summary = [
             'total' => $reservations->count(),
             'total_guests' => $reservations->sum('guest_count'),
@@ -52,6 +59,7 @@ class ReportController extends Controller
             'total_customers' => User::where('role', User::ROLE_CUSTOMER)->count(),
         ];
 
+        // Daftar 5 meja yang paling sering dipesan pada rentang tanggal terpilih
         $popularTables = Reservation::query()
             ->select('dining_table_id', DB::raw('COUNT(*) as total_bookings'))
             ->with('diningTable')

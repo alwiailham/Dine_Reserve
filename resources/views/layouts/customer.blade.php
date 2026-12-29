@@ -214,6 +214,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
     <script>
+        // Tampilkan notifikasi pop-up SweetAlert2 untuk flash message success, warning, atau error
         @if(session('success'))
             Swal.fire({
                 icon: 'success',

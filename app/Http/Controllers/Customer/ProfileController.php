@@ -16,6 +16,9 @@ use Illuminate\View\View;
  */
 class ProfileController extends Controller
 {
+    /**
+     * Menampilkan halaman edit profil dan form ganti password pelanggan.
+     */
     public function edit(): View
     {
         return view('customer.profile.edit', [
@@ -23,6 +26,9 @@ class ProfileController extends Controller
         ]);
     }
 
+    /**
+     * Memperbarui nama, email (tetap unik), dan nomor telepon pelanggan.
+     */
     public function update(Request $request): RedirectResponse
     {
         $user = Auth::user();
@@ -33,6 +39,7 @@ class ProfileController extends Controller
                 'required',
                 'email',
                 'max:150',
+                // Abaikan ID pengguna saat ini agar email miliknya sendiri tidak dianggap duplikat
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
             'phone' => ['required', 'string', 'min:8', 'max:25'],
@@ -47,6 +54,9 @@ class ProfileController extends Controller
         return back()->with('success', 'Profil Anda berhasil diperbarui.');
     }
 
+    /**
+     * Memperbarui password pelanggan setelah memverifikasi password lama.
+     */
     public function updatePassword(Request $request): RedirectResponse
     {
         $user = Auth::user();

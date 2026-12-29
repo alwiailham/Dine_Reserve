@@ -10,10 +10,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * CRUD Fitur Meja (contoh: Dekat jendela, Area outdoor, Ruang privat).
+ * Controller CRUD Fitur Meja (contoh: Dekat Jendela, Area Outdoor, Ruang Privat).
  */
 class TableFeatureController extends Controller
 {
+    /**
+     * Menampilkan seluruh daftar fitur meja beserta jumlah meja yang menggunakannya.
+     */
     public function index(): View
     {
         $features = TableFeature::withCount('tables')->orderBy('name')->get();
@@ -21,11 +24,17 @@ class TableFeatureController extends Controller
         return view('admin.table-features.index', compact('features'));
     }
 
+    /**
+     * Menampilkan formulir tambah fitur meja baru.
+     */
     public function create(): View
     {
         return view('admin.table-features.form', ['feature' => new TableFeature()]);
     }
 
+    /**
+     * Menyimpan fitur meja baru setelah validasi nama unik.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -42,11 +51,17 @@ class TableFeatureController extends Controller
             ->with('success', 'Fitur meja berhasil ditambahkan.');
     }
 
+    /**
+     * Menampilkan formulir edit untuk fitur meja yang dipilih.
+     */
     public function edit(TableFeature $tableFeature): View
     {
         return view('admin.table-features.form', ['feature' => $tableFeature]);
     }
 
+    /**
+     * Memperbarui nama dan deskripsi fitur meja.
+     */
     public function update(Request $request, TableFeature $tableFeature): RedirectResponse
     {
         $validated = $request->validate([
@@ -60,6 +75,9 @@ class TableFeatureController extends Controller
             ->with('success', 'Fitur meja berhasil diperbarui.');
     }
 
+    /**
+     * Menghapus fitur meja (relasi pivot ikut terhapus otomatis melalui cascadeOnDelete).
+     */
     public function destroy(TableFeature $tableFeature): RedirectResponse
     {
         $tableFeature->delete();

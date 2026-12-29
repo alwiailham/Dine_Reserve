@@ -13,9 +13,11 @@ use Illuminate\Support\Facades\Storage;
  */
 class Menu extends Model
 {
+    // Konstanta status ketersediaan menu
     public const AVAILABILITY_AVAILABLE = 'available';
     public const AVAILABILITY_UNAVAILABLE = 'unavailable';
 
+    // Daftar kolom yang boleh diisi secara massal
     protected $fillable = [
         'category_id',
         'name',
@@ -26,6 +28,7 @@ class Menu extends Model
         'is_featured',
     ];
 
+    // Konversi tipe data harga ke desimal 2 angka dan is_featured ke boolean
     protected function casts(): array
     {
         return [
@@ -34,31 +37,37 @@ class Menu extends Model
         ];
     }
 
+    // Relasi: setiap menu dimiliki oleh satu kategori
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    // Query scope: filter hanya menu yang berstatus tersedia
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('availability', self::AVAILABILITY_AVAILABLE);
     }
 
+    // Query scope: filter hanya menu unggulan untuk halaman Home
     public function scopeFeatured(Builder $query): Builder
     {
         return $query->where('is_featured', true);
     }
 
+    // Mengecek apakah menu saat ini tersedia
     public function isAvailable(): bool
     {
         return $this->availability === self::AVAILABILITY_AVAILABLE;
     }
 
+    // Accessor: memformat harga menjadi format Rupiah (contoh: Rp 50.000)
     public function getFormattedPriceAttribute(): string
     {
         return 'Rp ' . number_format((float) $this->price, 0, ',', '.');
     }
 
+    // Accessor: mengembalikan URL gambar (mendukung URL eksternal maupun file lokal di storage)
     public function getImageUrlAttribute(): ?string
     {
         if (! $this->image) {

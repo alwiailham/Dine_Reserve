@@ -17,16 +17,21 @@ use InvalidArgumentException;
  */
 class ReservationController extends Controller
 {
+    // Inject ReservationService untuk menangani verifikasi DP & transisi status secara konsisten
     public function __construct(
         private readonly ReservationService $reservationService
     ) {}
 
+    /**
+     * Menampilkan seluruh reservasi dengan filter status, tanggal, pencarian kode/nama, dan pagination.
+     */
     public function index(Request $request): View
     {
         $status = $request->query('status');
         $date = $request->query('date');
         $search = trim((string) $request->query('q', ''));
 
+        // Eager loading user, meja, dan pembayaran terakhir agar tidak terjadi N+1 query
         $reservations = Reservation::query()
             ->with(['user', 'diningTable', 'latestPayment'])
             ->when($status, fn ($q) => $q->where('status', $status))
@@ -44,6 +49,9 @@ class ReservationController extends Controller
         return view('admin.reservations.index', compact('reservations', 'status', 'date', 'search'));
     }
 
+    /**
+     * Menampilkan detail lengkap satu reservasi beserta bukti DP dan riwayat perubahan status.
+     */
     public function show(Reservation $reservation): View
     {
         $reservation->load([
@@ -56,8 +64,12 @@ class ReservationController extends Controller
         return view('admin.reservations.show', compact('reservation'));
     }
 
+    /**
+     * Memproses keputusan verifikasi bukti DP oleh admin (setujui atau tolak).
+     */
     public function verifyPayment(Request $request, Reservation $reservation, Payment $payment): RedirectResponse
     {
+        // Pastikan record pembayaran benar-benar milik reservasi yang dibuka
         if ($payment->reservation_id !== $reservation->id) {
             abort(404);
         }
@@ -67,6 +79,7 @@ class ReservationController extends Controller
             'verification_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        // Wajibkan alasan yang jelas saat admin menolak bukti pembayaran DP
         if ($validated['action'] === 'reject' && empty(trim((string) ($validated['verification_notes'] ?? '')))) {
             return back()->withErrors(['verification_notes' => 'Alasan penolakan bukti DP wajib diisi.']);
         }
@@ -89,6 +102,9 @@ class ReservationController extends Controller
         return back()->with('success', $message);
     }
 
+    /**
+     * Mengubah status reservasi (seated, completed, cancelled, rejected, dll.) sesuai aturan transisi.
+     */
     public function updateStatus(Request $request, Reservation $reservation): RedirectResponse
     {
         $validated = $request->validate([
@@ -96,6 +112,7 @@ class ReservationController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        // Alasan wajib diisi ketika admin menolak reservasi
         if ($validated['status'] === Reservation::STATUS_REJECTED && empty(trim((string) ($validated['notes'] ?? '')))) {
             return back()->withErrors(['notes' => 'Alasan penolakan reservasi wajib diisi.']);
         }

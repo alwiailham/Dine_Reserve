@@ -14,6 +14,9 @@ use Illuminate\View\View;
  */
 class SettingController extends Controller
 {
+    /**
+     * Menampilkan formulir pengaturan restoran saat ini.
+     */
     public function edit(): View
     {
         $setting = RestaurantSetting::current();
@@ -21,6 +24,9 @@ class SettingController extends Controller
         return view('admin.settings.edit', compact('setting'));
     }
 
+    /**
+     * Memvalidasi dan menyimpan pembaruan pengaturan restoran termasuk gambar QRIS.
+     */
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -48,11 +54,14 @@ class SettingController extends Controller
             'maps_url.url' => 'Tautan Google Maps harus berupa URL yang valid.',
         ]);
 
+        // Ambil baris pengaturan tunggal atau buat baru jika tabel masih kosong
         $setting = RestaurantSetting::query()->first() ?? new RestaurantSetting();
 
+        // Tambahkan detik (:00) agar sesuai format kolom TIME di database MySQL/SQLite
         $validated['opening_time'] .= ':00';
         $validated['closing_time'] .= ':00';
 
+        // Jika admin mengunggah gambar QRIS baru, hapus file QRIS lama terlebih dahulu
         if ($request->hasFile('qris_image')) {
             if ($setting->qris_image) {
                 Storage::disk('public')->delete($setting->qris_image);

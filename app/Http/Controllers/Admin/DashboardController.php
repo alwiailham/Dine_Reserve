@@ -16,10 +16,15 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
+    /**
+     * Mengumpulkan seluruh data ringkasan dan statistik untuk ditampilkan pada Dashboard Admin.
+     */
     public function index(): View
     {
+        // Tanggal hari ini berdasarkan zona waktu restoran (Asia/Jakarta)
         $today = Carbon::now('Asia/Jakarta')->toDateString();
 
+        // Kumpulan angka ringkasan untuk kartu statistik di bagian atas dashboard
         $stats = [
             'total_reservations' => Reservation::count(),
             'today_reservations' => Reservation::whereDate('reservation_date', $today)->count(),
@@ -31,7 +36,7 @@ class DashboardController extends Controller
             'verified_dp_total' => (float) Payment::where('payment_status', Payment::STATUS_VERIFIED)->sum('amount'),
         ];
 
-        // Data grafik 7 hari terakhir (jumlah reservasi per tanggal)
+        // Data grafik batang 7 hari terakhir: menyimpan label tanggal (sumbu X) & jumlah reservasi (sumbu Y)
         $chartLabels = [];
         $chartData = [];
         for ($i = 6; $i >= 0; $i--) {
@@ -40,7 +45,7 @@ class DashboardController extends Controller
             $chartData[] = Reservation::whereDate('reservation_date', $date->toDateString())->count();
         }
 
-        // Data grafik distribusi status
+        // Data grafik doughnut distribusi jumlah reservasi berdasarkan masing-masing status
         $statusCounts = [
             'pending' => Reservation::where('status', Reservation::STATUS_PENDING)->count(),
             'confirmed' => Reservation::where('status', Reservation::STATUS_CONFIRMED)->count(),
@@ -50,6 +55,7 @@ class DashboardController extends Controller
             'rejected' => Reservation::where('status', Reservation::STATUS_REJECTED)->count(),
         ];
 
+        // Mengambil 8 reservasi terbaru beserta relasi pelanggan, meja, dan pembayaran terakhir (hindari N+1 query)
         $recentReservations = Reservation::query()
             ->with(['user', 'diningTable', 'latestPayment'])
             ->latest()

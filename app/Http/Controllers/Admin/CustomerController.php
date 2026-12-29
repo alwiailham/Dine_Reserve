@@ -9,9 +9,13 @@ use Illuminate\View\View;
 
 /**
  * Controller daftar dan detail pelanggan beserta riwayat reservasinya.
+ * Password pelanggan tidak pernah dikirim atau ditampilkan di halaman admin.
  */
 class CustomerController extends Controller
 {
+    /**
+     * Menampilkan daftar pelanggan terdaftar dengan fitur pencarian dan jumlah reservasi.
+     */
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
@@ -33,8 +37,12 @@ class CustomerController extends Controller
         return view('admin.customers.index', compact('customers', 'search'));
     }
 
+    /**
+     * Menampilkan detail profil satu pelanggan beserta daftar riwayat reservasinya.
+     */
     public function show(User $customer): View
     {
+        // Cegah akun admin ditampilkan pada halaman detail pelanggan
         if (! $customer->isCustomer()) {
             abort(404);
         }

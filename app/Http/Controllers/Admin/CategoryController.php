@@ -10,10 +10,13 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * CRUD Kategori Menu oleh Admin.
+ * Controller CRUD Kategori Menu untuk Administrator.
  */
 class CategoryController extends Controller
 {
+    /**
+     * Menampilkan seluruh daftar kategori beserta jumlah menu di dalamnya.
+     */
     public function index(): View
     {
         $categories = Category::withCount('menus')->orderBy('name')->get();
@@ -21,11 +24,17 @@ class CategoryController extends Controller
         return view('admin.categories.index', compact('categories'));
     }
 
+    /**
+     * Menampilkan formulir tambah kategori baru.
+     */
     public function create(): View
     {
         return view('admin.categories.form', ['category' => new Category(['is_active' => true])]);
     }
 
+    /**
+     * Memvalidasi dan menyimpan kategori baru ke database.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -37,6 +46,7 @@ class CategoryController extends Controller
             'name.unique' => 'Nama kategori sudah ada.',
         ]);
 
+        // Konversi nilai checkbox switch menjadi boolean true/false
         $validated['is_active'] = $request->boolean('is_active');
         Category::create($validated);
 
@@ -44,14 +54,21 @@ class CategoryController extends Controller
             ->with('success', 'Kategori berhasil ditambahkan.');
     }
 
+    /**
+     * Menampilkan formulir edit untuk kategori yang dipilih.
+     */
     public function edit(Category $category): View
     {
         return view('admin.categories.form', compact('category'));
     }
 
+    /**
+     * Memperbarui data kategori yang sudah ada.
+     */
     public function update(Request $request, Category $category): RedirectResponse
     {
         $validated = $request->validate([
+            // Abaikan ID kategori saat ini agar nama yang sama tidak dianggap duplikat
             'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category->id)],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
@@ -67,6 +84,9 @@ class CategoryController extends Controller
             ->with('success', 'Kategori berhasil diperbarui.');
     }
 
+    /**
+     * Menghapus kategori secara aman (ditolak jika masih memiliki item menu).
+     */
     public function destroy(Category $category): RedirectResponse
     {
         if ($category->menus()->exists()) {
@@ -79,6 +99,9 @@ class CategoryController extends Controller
             ->with('success', 'Kategori berhasil dihapus.');
     }
 
+    /**
+     * Mengubah status aktif/nonaktif kategori dengan satu klik tombol toggle.
+     */
     public function toggleStatus(Category $category): RedirectResponse
     {
         $category->update(['is_active' => ! $category->is_active]);

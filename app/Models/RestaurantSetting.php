@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RestaurantSetting extends Model
 {
+    // Daftar kolom konfigurasi yang boleh diperbarui admin
     protected $fillable = [
         'restaurant_name',
         'description',
@@ -30,6 +31,7 @@ class RestaurantSetting extends Model
         'maps_url',
     ];
 
+    // Konversi tipe data angka agar perhitungan durasi, DP, dan batas pembatalan akurat
     protected function casts(): array
     {
         return [
@@ -63,16 +65,19 @@ class RestaurantSetting extends Model
         ]);
     }
 
+    // Accessor: memformat nominal DP standar ke format Rupiah
     public function getFormattedDpAmountAttribute(): string
     {
         return 'Rp ' . number_format((float) $this->dp_amount, 0, ',', '.');
     }
 
+    // Accessor: menampilkan jam operasional dalam format HH:MM - HH:MM WIB
     public function getOperatingHoursAttribute(): string
     {
         return substr($this->opening_time, 0, 5) . ' - ' . substr($this->closing_time, 0, 5) . ' WIB';
     }
 
+    // Accessor: mengembalikan URL gambar QRIS jika sudah diunggah admin
     public function getQrisImageUrlAttribute(): ?string
     {
         if (! $this->qris_image) {

@@ -11,10 +11,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
- * CRUD Katalog Menu beserta upload gambar ke storage Laravel.
+ * Controller CRUD Katalog Menu beserta upload & penghapusan file gambar di storage Laravel.
  */
 class MenuController extends Controller
 {
+    /**
+     * Menampilkan seluruh daftar menu beserta relasi kategorinya.
+     */
     public function index(): View
     {
         $menus = Menu::with('category')->latest()->get();
@@ -22,6 +25,9 @@ class MenuController extends Controller
         return view('admin.menus.index', compact('menus'));
     }
 
+    /**
+     * Menampilkan formulir tambah menu baru.
+     */
     public function create(): View
     {
         $categories = Category::orderBy('name')->get();
@@ -32,6 +38,9 @@ class MenuController extends Controller
         ]);
     }
 
+    /**
+     * Memvalidasi, menyimpan file gambar (jika ada), dan menambahkan data menu baru.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -54,8 +63,8 @@ class MenuController extends Controller
 
         $validated['is_featured'] = $request->boolean('is_featured');
 
+        // Simpan gambar dengan nama acak unik di storage/app/public/menus agar tidak bentrok
         if ($request->hasFile('image')) {
-            // Gunakan store() agar Laravel menghasilkan nama file acak unik dan aman
             $validated['image'] = $request->file('image')->store('menus', 'public');
         }
 
@@ -65,6 +74,9 @@ class MenuController extends Controller
             ->with('success', 'Menu berhasil ditambahkan.');
     }
 
+    /**
+     * Menampilkan detail satu menu di panel admin.
+     */
     public function show(Menu $menu): View
     {
         $menu->load('category');
@@ -72,6 +84,9 @@ class MenuController extends Controller
         return view('admin.menus.show', compact('menu'));
     }
 
+    /**
+     * Menampilkan formulir edit untuk menu yang dipilih.
+     */
     public function edit(Menu $menu): View
     {
         $categories = Category::orderBy('name')->get();
@@ -79,6 +94,9 @@ class MenuController extends Controller
         return view('admin.menus.form', compact('menu', 'categories'));
     }
 
+    /**
+     * Memperbarui data menu dan mengganti file gambar lama jika ada gambar baru diunggah.
+     */
     public function update(Request $request, Menu $menu): RedirectResponse
     {
         $validated = $request->validate([
@@ -99,6 +117,7 @@ class MenuController extends Controller
 
         $validated['is_featured'] = $request->boolean('is_featured');
 
+        // Jika admin mengunggah gambar baru, hapus gambar lokal lama agar tidak menumpuk di storage
         if ($request->hasFile('image')) {
             $this->deleteLocalImage($menu->image);
             $validated['image'] = $request->file('image')->store('menus', 'public');
@@ -110,6 +129,9 @@ class MenuController extends Controller
             ->with('success', 'Menu berhasil diperbarui.');
     }
 
+    /**
+     * Menghapus menu beserta file gambar lokalnya (jika bukan URL eksternal).
+     */
     public function destroy(Menu $menu): RedirectResponse
     {
         $this->deleteLocalImage($menu->image);
@@ -119,6 +141,9 @@ class MenuController extends Controller
             ->with('success', 'Menu berhasil dihapus.');
     }
 
+    /**
+     * Helper internal untuk menghapus file gambar lokal di disk public.
+     */
     private function deleteLocalImage(?string $path): void
     {
         if (! $path) {

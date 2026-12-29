@@ -212,6 +212,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
     <script>
+        // Inisialisasi DataTables berbahasa Indonesia untuk seluruh tabel dengan class .datatable
         $(document).ready(function () {
             $('.datatable').DataTable({
                 language: {
@@ -251,6 +252,7 @@
             });
         });
 
+        // Tampilkan notifikasi pop-up SweetAlert2 berdasarkan flash message session Laravel
         @if(session('success'))
             Swal.fire({
                 icon: 'success',
